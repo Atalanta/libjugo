@@ -10,6 +10,24 @@
       systems = [ "x86_64-linux" "aarch64-linux" ];
       forAllSystems = f: nixpkgs.lib.genAttrs systems (system: f nixpkgs.legacyPackages.${system});
     in {
+      packages = forAllSystems (pkgs: {
+        default = pkgs.stdenv.mkDerivation {
+          pname = "libjugo";
+          version = "0.1.0";
+          src = self;
+          FT8_LIB = "${ft8_lib}";
+          enableParallelBuilding = true;
+          doCheck = true;
+          checkTarget = "test";
+          installFlags = [ "PREFIX=$(out)" ];
+          doInstallCheck = true;
+          installCheckPhase = ''
+            $CC -std=c11 -UNDEBUG -I$out/include tests/message.c -L$out/lib -ljugo -o client
+            LD_LIBRARY_PATH=$out/lib ./client
+          '';
+        };
+      });
+
       devShells = forAllSystems (pkgs: {
         default = pkgs.mkShell {
           FT8_LIB = "${ft8_lib}";
