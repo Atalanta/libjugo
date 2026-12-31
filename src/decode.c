@@ -1,10 +1,9 @@
-#include "jugo.h"
-
+#include "audio.h"
 #include "snr.h"
 #include <stdio.h>
 #include <string.h>
 
-enum { SAMPLE_RATE = 12000, MAX_CANDIDATES = 140, MIN_SCORE = 10, LDPC_ITERATIONS = 25 };
+enum { MAX_CANDIDATES = 140, MIN_SCORE = 10, LDPC_ITERATIONS = 25 };
 
 static uint16_t read_u16(const uint8_t *bytes)
 {
@@ -31,14 +30,13 @@ static int read_samples(FILE *file, monitor_t *monitor, int limit)
     if (bytes % 2 || bytes / 2 > (uint32_t)limit)
         return JUGO_AUDIO_ERROR;
 
-    enum { MAX_BLOCK = 1920 };
-    if (monitor->block_size <= 0 || monitor->block_size > MAX_BLOCK)
+    if (monitor->block_size <= 0 || monitor->block_size > MAX_SYMBOL_SAMPLES)
         return JUGO_AUDIO_ERROR;
 
     size_t block_size = monitor->block_size;
     while (bytes > 0) {
-        uint8_t raw[2 * MAX_BLOCK];
-        float block[MAX_BLOCK];
+        uint8_t raw[2 * MAX_SYMBOL_SAMPLES];
+        float block[MAX_SYMBOL_SAMPLES];
         size_t length = bytes < 2 * block_size ? bytes : 2 * block_size;
         if (fread(raw, 1, length, file) != length)
             return JUGO_AUDIO_ERROR;
@@ -87,7 +85,7 @@ static int decode(const monitor_t *monitor, jugo_decode_t *results, int capacity
 
 int jugo_decode_wav(const char *path, int mode, jugo_decode_t *results, int capacity)
 {
-    if (!path || !results || capacity <= 0 || (mode != JUGO_FT8 && mode != JUGO_FT4))
+    if (!path || !results || capacity <= 0 || !valid_mode(mode))
         return JUGO_INVALID;
 
     FILE *file = fopen(path, "rb");
@@ -101,8 +99,7 @@ int jugo_decode_wav(const char *path, int mode, jugo_decode_t *results, int capa
     };
     monitor_t monitor;
     monitor_init(&monitor, &config);
-    float seconds = mode == JUGO_FT4 ? FT4_SLOT_TIME : FT8_SLOT_TIME;
-    int status = read_samples(file, &monitor, seconds * SAMPLE_RATE);
+    int status = read_samples(file, &monitor, slot_samples(mode));
     fclose(file);
     if (status == JUGO_OK && monitor.wf.num_blocks > 0)
         status = decode(&monitor, results, capacity);

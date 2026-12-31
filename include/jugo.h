@@ -11,8 +11,7 @@ enum {
     JUGO_INVALID = -1,
     JUGO_MESSAGE_ERROR = -2,
     JUGO_NO_SPACE = -3,
-    JUGO_AUDIO_ERROR = -4,
-    JUGO_NO_MEMORY = -5
+    JUGO_AUDIO_ERROR = -4
 };
 
 typedef struct {

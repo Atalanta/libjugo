@@ -20,8 +20,9 @@ build/%.o: src/%.c include/jugo.h | build
 	$(COMPILE) $(WARN) -Iinclude -I$(FT8_LIB) -c $< -o $@
 
 build/decode.o build/snr.o: src/snr.h
+build/decode.o build/encode.o: src/audio.h
 
-build/libjugo.so: build/message.o build/decode.o build/snr.o $(UPSTREAM)
+build/libjugo.so: build/message.o build/decode.o build/snr.o build/encode.o $(UPSTREAM)
 	$(CC) $(LDFLAGS) -shared -Wl,-z,defs -o $@ $^ -lm
 
 build/test_%: tests/%.c include/jugo.h build/libjugo.so

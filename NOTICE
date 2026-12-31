@@ -1,0 +1,4 @@
+The Gaussian pulse and waveform synthesis in src/encode.c follow the
+algorithm in demo/gen_ft8.c from https://github.com/kgoba/ft8_lib.
+The shared library includes ft8_lib and KISS FFT. See LICENSE.ft8_lib
+and LICENSE.kissfft for their copyright notices and licence terms.
