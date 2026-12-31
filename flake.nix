@@ -7,7 +7,7 @@
 
   outputs = { self, nixpkgs, ft8_lib }:
     let
-      systems = [ "x86_64-linux" "aarch64-linux" ];
+      systems = [ "x86_64-linux" "aarch64-linux" "x86_64-darwin" "aarch64-darwin" ];
       forAllSystems = f: nixpkgs.lib.genAttrs systems (system: f nixpkgs.legacyPackages.${system});
     in {
       packages = forAllSystems (pkgs: {
@@ -22,8 +22,8 @@
           installFlags = [ "PREFIX=$(out)" ];
           doInstallCheck = true;
           installCheckPhase = ''
-            $CC -std=c11 -UNDEBUG -I$out/include tests/message.c -L$out/lib -ljugo -o client
-            LD_LIBRARY_PATH=$out/lib ./client
+            $CC -std=c11 -UNDEBUG -I$out/include tests/message.c -L$out/lib -Wl,-rpath,$out/lib -ljugo -o client
+            ./client
           '';
         };
       });
