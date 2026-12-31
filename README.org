@@ -1,0 +1,35 @@
+#+title: libjugo
+
+libjugo is a C library for the FT4 and FT8 digital modes used in amateur
+radio. It packs and unpacks messages, generates WAV files for transmission
+and decodes recordings, estimating the frequency, time offset and
+signal-to-noise ratio of each decoded signal. It gives applications
+written in C, Ruby and other languages a small interface to
+[[https://github.com/kgoba/ft8_lib][ft8_lib]] without requiring them to know its internal data structures or
+manage the signal processing themselves.
+
+* Tutorials
+
+- To follow...
+
+* How-to guides
+
+- Build and install libjugo
+- Use libjugo from Ruby
+- Set up a development environment and run the tests
+- Verify a generated recording with WSJT-X
+
+* Explanation
+
+- Why libjugo exists and how it differs from ft8_lib
+- How FT4 and FT8 work
+- How libjugo estimates signal-to-noise ratio
+- How we calibrated the signal-to-noise ratio estimator
+
+* Reference
+
+- [[file:include/jugo.h][C API]]
+- Binary interface and memory layout
+- WAV format and signal timing
+- Signal-to-noise ratio formula, calibration constants and accuracy
+- Glossary
