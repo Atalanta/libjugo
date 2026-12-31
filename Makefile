@@ -26,12 +26,13 @@ build/libjugo.so: build/message.o build/decode.o build/snr.o build/encode.o $(UP
 	$(CC) $(LDFLAGS) -shared -Wl,-z,defs -o $@ $^ -lm
 
 build/test_%: tests/%.c include/jugo.h build/libjugo.so
-	$(COMPILE) $(WARN) -UNDEBUG -Iinclude $< $(LDFLAGS) -Lbuild -ljugo -o $@
+	$(COMPILE) $(WARN) -UNDEBUG -Iinclude $< $(LDFLAGS) -Lbuild -ljugo -lm -o $@
 
-test: build/test_message build/test_decode build/test_encode
+test: build/test_message build/test_decode build/test_encode build/test_noise
 	LD_LIBRARY_PATH=build ./build/test_message
 	LD_LIBRARY_PATH=build ./build/test_decode $(FT8_LIB)/test/wav/191111_110130.wav
 	LD_LIBRARY_PATH=build ./build/test_encode
+	LD_LIBRARY_PATH=build ./build/test_noise
 
 clean:
 	rm -rf build
