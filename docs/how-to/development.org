@@ -1,0 +1,86 @@
+#+title: How to set up a development environment and run the tests
+
+Run the tests from the root of your libjugo checkout. You don't need
+to install the library or connect a radio or sound card.
+
+* Set up the build environment
+
+If you don't already have a checkout, clone the repository:
+
+#+begin_src sh
+git clone https://github.com/Atalanta/libjugo.git
+cd libjugo
+#+end_src
+
+With Nix flakes enabled, enter the development shell:
+
+#+begin_src sh
+nix develop
+#+end_src
+
+The shell provides the C compiler and GNU Make and sets =FT8_LIB= to
+the revision of =ft8_lib= pinned in =flake.lock=. Run =nix develop=
+each time you start work in a new terminal.
+
+If you don't use Nix, see [[file:build-and-install.org][Build and install libjugo]] for the tools
+and revision of =ft8_lib= to use. With the two repositories side by
+side, set =FT8_LIB= from the root of your libjugo checkout:
+
+#+begin_src sh
+export FT8_LIB="$PWD/../ft8_lib"
+#+end_src
+
+* Run the full suite
+
+#+begin_src sh
+make test
+#+end_src
+
+Run the same command after each change. Make rebuilds the affected
+files and runs all four test programs. Each exits silently on success.
+If an assertion fails, look for the source file, line number and
+failed expression in the output.
+
+For a single run from outside the Nix shell, use:
+
+#+begin_src sh
+nix develop -c make -s test
+#+end_src
+
+* Run one test program
+
+Build the test program before running it so it picks up your changes.
+For example, to run the tests in =tests/message.c=:
+
+#+begin_src sh
+make build/test_message
+./build/test_message
+#+end_src
+
+Substitute =test_encode= or =test_noise= in both commands to run the
+waveform or signal-to-noise ratio tests. For the decoder tests, pass
+the path to the FT8 reference recording:
+
+#+begin_src sh
+make build/test_decode
+./build/test_decode "$FT8_LIB/test/wav/191111_110130.wav"
+#+end_src
+
+* Check for memory errors and undefined behaviour
+
+Use a clean build when changing compiler flags. To run the suite with
+AddressSanitizer and UndefinedBehaviorSanitizer:
+
+#+begin_src sh
+make clean
+make test CFLAGS="-O1 -g -fsanitize=address,undefined -fno-omit-frame-pointer" \
+          LDFLAGS="-fsanitize=address,undefined"
+#+end_src
+
+To return to the default build, remove the instrumented files and
+rerun the tests:
+
+#+begin_src sh
+make clean
+make test
+#+end_src
