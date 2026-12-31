@@ -16,7 +16,7 @@ libjugo only on x86-64 Linux.
 * How-to guides
 
 - [[file:docs/how-to/build-and-install.org][Build and install libjugo]]
-- Use libjugo from Ruby
+- [[file:docs/how-to/use-from-ruby.org][Use libjugo from Ruby]]
 - Set up a development environment and run the tests
 - Verify a generated recording with WSJT-X
 

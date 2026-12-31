@@ -1,0 +1,128 @@
+#+title: How to use libjugo from Ruby
+
+To call libjugo's four C functions directly from a Ruby application,
+add the Fiddle bindings below. If you prefer an existing Ruby interface,
+use the [[https://github.com/Atalanta/jugo][Jugo gem]].
+
+* Load the shared library
+
+Set =JUGO_FT8_LIB= to the full path of your [[file:build-and-install.org][installed library]] before
+starting Ruby. For example, if you installed it under =~/.local=:
+
+#+begin_src sh
+export JUGO_FT8_LIB="$HOME/.local/lib/libjugo.so"
+#+end_src
+
+* Declare the bindings
+
+Save the following as =libjugo.rb= alongside your Ruby code. It declares
+the functions and result structure from [[file:../../include/jugo.h][jugo.h]].
+
+#+begin_src ruby
+require 'fiddle/import'
+
+module LibJugo
+  extend Fiddle::Importer
+  dlload ENV.fetch('JUGO_FT8_LIB')
+
+  FT8 = 0
+  FT4 = 1
+  PAYLOAD_SIZE = 10
+  TEXT_SIZE = 35
+
+  Decode = struct([
+    'unsigned char payload[10]',
+    'float frequency_hz',
+    'float time_offset_s',
+    'float snr_db'
+  ])
+
+  extern 'int jugo_pack(const char *, void *)'
+  extern 'int jugo_unpack(const void *, char *, size_t)'
+  extern 'int jugo_encode_wav(const void *, int, float, const char *)'
+  extern 'int jugo_decode_wav(const char *, int, void *, int)'
+
+  def self.buffer(bytes)
+    Fiddle::Pointer.malloc(bytes, Fiddle::RUBY_FREE)
+  end
+end
+#+end_src
+
+Use whichever of the following calls you need. For both WAV functions,
+pass =LibJugo::FT8= or =LibJugo::FT4= to select the mode.
+
+* Pack a message into a binary string
+
+Read all ten bytes from the output buffer, including any zero bytes.
+
+#+begin_src ruby
+require_relative 'libjugo'
+
+buffer = LibJugo.buffer(LibJugo::PAYLOAD_SIZE)
+status = LibJugo.jugo_pack('CQ 2E0IHM IO90', buffer)
+raise "Cannot pack message (#{status})" unless status.zero?
+
+payload = buffer[0, LibJugo::PAYLOAD_SIZE]
+#+end_src
+
+* Unpack a payload into text
+
+Pass a ten-byte binary string. If you store payloads as hexadecimal
+text, convert them back to bytes with =[hex].pack('H*')= first.
+
+#+begin_src ruby
+require_relative 'libjugo'
+
+payload = ['00000020e7009d0f8488'].pack('H*')
+raise ArgumentError, 'Expected ten bytes' unless payload.bytesize == LibJugo::PAYLOAD_SIZE
+
+text = LibJugo.buffer(LibJugo::TEXT_SIZE)
+status = LibJugo.jugo_unpack(payload, text, LibJugo::TEXT_SIZE)
+raise "Cannot unpack payload (#{status})" unless status.zero?
+
+message = text.to_s
+#+end_src
+
+* Write a message to a WAV file
+
+Supply the payload, mode, audio frequency in hertz and destination
+path. Choose a new path if you want to keep an existing recording.
+
+#+begin_src ruby
+require_relative 'libjugo'
+
+payload = ['00000020e7009d0f8488'].pack('H*')
+raise ArgumentError, 'Expected ten bytes' unless payload.bytesize == LibJugo::PAYLOAD_SIZE
+
+status = LibJugo.jugo_encode_wav(payload, LibJugo::FT4, 1500.0, 'tx.wav')
+raise "Cannot write tx.wav (#{status})" unless status.zero?
+#+end_src
+
+* Read messages from a WAV file
+
+Use a 12 kHz mono 16-bit PCM recording of at most one slot: 15 seconds
+for FT8 or 7.5 seconds for FT4. Set =capacity= to the maximum number
+of results you want. Allocate the buffer in bytes and pass the capacity
+in records.
+
+#+begin_src ruby
+require_relative 'libjugo'
+
+capacity = 50
+records = LibJugo.buffer(capacity * LibJugo::Decode.size)
+count = LibJugo.jugo_decode_wav('rx.wav', LibJugo::FT8, records, capacity)
+raise "Cannot read rx.wav (#{count})" if count.negative?
+
+text = LibJugo.buffer(LibJugo::TEXT_SIZE)
+count.times do |i|
+  signal = LibJugo::Decode.new(records + i * LibJugo::Decode.size)
+  payload = signal.payload.pack('C*')
+  status = LibJugo.jugo_unpack(payload, text, LibJugo::TEXT_SIZE)
+  message = status.zero? ? text.to_s : payload.unpack1('H*')
+  printf "%7.1f Hz  %+5.1f dB  %s\n", signal.frequency_hz, signal.snr_db, message
+end
+#+end_src
+
+If the count is zero, check that the mode matches the recording. If
+the count reaches =capacity=, increase it and decode the file again
+to check for additional messages.
