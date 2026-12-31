@@ -24,11 +24,10 @@ libjugo only on x86-64 Linux.
 
 - [[file:docs/explanation/why-libjugo.org][Why libjugo exists and how it differs from ft8_lib]]
 - [[file:docs/explanation/how-libjugo-estimates-snr.org][How libjugo estimates signal-to-noise ratio]]
-- How we calibrated the signal-to-noise ratio estimator
 
 * Reference
 
-- [[file:include/jugo.h][C API]]
+- [[file:docs/reference/c-api.org][C API]]
 - Binary interface and memory layout
 - WAV format and signal timing
 - Signal-to-noise ratio formula, calibration constants and accuracy

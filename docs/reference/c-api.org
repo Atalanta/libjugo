@@ -1,0 +1,114 @@
+#+title: C API
+
+Include [[file:../../include/jugo.h][jugo.h]] and link against =libjugo.so= with =-ljugo=.
+
+* Buffers
+
+The caller allocates and owns all buffers. The caller can reuse or free them as soon as the function returns. Every function returns =JUGO_INVALID= if any pointer argument is =NULL=.
+
+FT4 and FT8 share the same 77-bit message format. The caller must allocate at least 10 bytes for each payload. libjugo cannot check the buffer size.
+
+* jugo_pack
+
+#+begin_src c
+int jugo_pack(const char *text, uint8_t payload[JUGO_PAYLOAD_SIZE]);
+#+end_src
+
+=jugo_pack= reads a null-terminated string from =text= and writes =JUGO_PAYLOAD_SIZE= bytes to =payload=. It returns =JUGO_OK= on success. If libjugo cannot encode the message, it returns =JUGO_MESSAGE_ERROR=. On any error, it leaves =payload= unchanged.
+
+The payload can contain zero bytes. For example, the hexadecimal form of the payload for =CQ 2E0IHM IO90= is =00000020e7009d0f8488=.
+
+* jugo_unpack
+
+#+begin_src c
+int jugo_unpack(const uint8_t payload[JUGO_PAYLOAD_SIZE],
+                char *text, size_t capacity);
+#+end_src
+
+=jugo_unpack= reads a packed message from =payload= and writes a null-terminated string to =text=. It returns =JUGO_OK= on success.
+
+=capacity= is the size of =text= in bytes, including space for the terminating null byte. A buffer of =JUGO_TEXT_SIZE= bytes fits every supported message.
+
+If libjugo cannot decode the payload, it returns =JUGO_MESSAGE_ERROR=. If the string exceeds the buffer size, it returns =JUGO_NO_SPACE=. On any error, it leaves =text= unchanged.
+
+For example, =CQ 2E0IHM IO90= takes 15 bytes, including the terminator. With a capacity of 14, =jugo_unpack= returns =JUGO_NO_SPACE=.
+
+* WAV files
+
+Both WAV functions use 12 kHz mono audio with 16-bit pulse-code modulation (PCM). The caller supplies =path= as a null-terminated string. Both functions return =JUGO_INVALID= for any =mode= other than these two values:
+
+| Mode       | Value | Maximum input duration | Output duration |
+|------------+-------+------------------------+-----------------|
+| =JUGO_FT8= |     0 | 15 seconds             | 14 seconds      |
+| =JUGO_FT4= |     1 | 7.5 seconds            | 6.5 seconds     |
+
+** jugo_decode_wav
+
+#+begin_src c
+int jugo_decode_wav(const char *path, int mode,
+                    jugo_decode_t *results, int capacity);
+#+end_src
+
+=jugo_decode_wav= searches the recording at =path= for signals between 200 and 3000 Hz. It writes one record to =results= for each distinct payload. If several signals have the same payload, libjugo records the first one it decodes.
+
+=capacity= is the number of =jugo_decode_t= elements in the caller's =results= array. The decoder returns =JUGO_INVALID= if =capacity= is zero or negative.
+
+The decoder returns the number of records it wrote, or zero if it decoded nothing. When the array fills, the decoder stops and returns =capacity=, even if more signals remain.
+
+The decoder expects a 44-byte WAV header with the =data= chunk immediately after the =fmt= chunk. It returns =JUGO_AUDIO_ERROR= for an unreadable file, an unsupported format, or a recording longer than one slot.
+
+** jugo_decode_t
+
+#+begin_src c
+typedef struct {
+    uint8_t payload[JUGO_PAYLOAD_SIZE];
+    float frequency_hz;
+    float time_offset_s;
+    float snr_db;
+} jugo_decode_t;
+#+end_src
+
+For each message, the decoder records the payload and three measurements:
+
+| Field           | Meaning                                                                  |
+|-----------------+--------------------------------------------------------------------------|
+| =payload=       | Packed message for =jugo_unpack=                                          |
+| =frequency_hz=  | Estimated frequency of the lowest audio tone in hertz                    |
+| =time_offset_s= | Time offset in seconds from the start of the recording                   |
+| =snr_db=        | Estimated [[file:../explanation/how-libjugo-estimates-snr.org][signal-to-noise ratio]] in decibels for a 2500 Hz bandwidth       |
+
+The decoder reports =time_offset_s= in steps of 0.08 seconds for FT8 and 0.024 seconds for FT4. It measures time from the first sample, regardless of when the UTC slot began.
+
+The signal-to-noise estimate is experimental.
+
+** jugo_encode_wav
+
+#+begin_src c
+int jugo_encode_wav(const uint8_t payload[JUGO_PAYLOAD_SIZE], int mode,
+                    float frequency_hz, const char *path);
+#+end_src
+
+=jugo_encode_wav= writes the audio for =payload= to =path=. The encoder truncates any existing file at that path. Each recording begins with 0.5 seconds of silence.
+
+=frequency_hz= specifies the lowest audio tone. The encoder returns =JUGO_INVALID= for nonfinite values, negative frequencies, and frequencies of 6000 Hz or more. It checks only the lowest tone. Higher tones can exceed 6000 Hz.
+
+The encoder returns =JUGO_OK= after it writes and closes the file. It returns =JUGO_AUDIO_ERROR= if it cannot open, write, or close the file. A failed write can leave a partial file.
+
+* Constant values
+
+libjugo defines two buffer sizes in bytes:
+
+| Constant            | Bytes |
+|---------------------+-------|
+| =JUGO_PAYLOAD_SIZE= |    10 |
+| =JUGO_TEXT_SIZE=    |    35 |
+
+All four functions return an =int=. libjugo defines these status codes:
+
+| Value | Constant             | Meaning                                    |
+|-------+----------------------+--------------------------------------------|
+|     0 | =JUGO_OK=            | Success                                    |
+|    -1 | =JUGO_INVALID=       | Invalid argument                           |
+|    -2 | =JUGO_MESSAGE_ERROR= | libjugo cannot pack or unpack the message  |
+|    -3 | =JUGO_NO_SPACE=      | The text buffer is too small               |
+|    -4 | =JUGO_AUDIO_ERROR=   | File error or unsupported WAV format or duration |
