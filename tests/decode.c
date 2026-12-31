@@ -55,6 +55,13 @@ static void decode_ft4(void)
     assert(jugo_decode_wav(path, JUGO_FT8, results, 4) == 0);
 }
 
+static void estimate_snr(const char *path, float nominal)
+{
+    jugo_decode_t result;
+    assert(jugo_decode_wav(path, JUGO_FT4, &result, 1) == 1);
+    assert(fabsf(result.snr_db - nominal) <= 3);
+}
+
 static void reject_invalid_recordings(const char *path)
 {
     jugo_decode_t result;
@@ -71,5 +78,8 @@ int main(int argc, char **argv)
     decode_ft8(argv[1]);
     respect_capacity(argv[1]);
     decode_ft4();
+    estimate_snr("tests/fixtures/cq_1500hz_snr-08.wav", -8);
+    estimate_snr("tests/fixtures/reply_800hz_snr-14.wav", -14);
+    estimate_snr("tests/fixtures/rr73_2200hz_snr+00.wav", 0);
     reject_invalid_recordings(argv[1]);
 }
