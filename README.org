@@ -29,6 +29,4 @@ libjugo only on x86-64 Linux.
 
 - [[file:docs/reference/c-api.org][C API]]
 - [[file:docs/reference/binary-interface.org][Binary interface and memory layout]]
-- WAV format and signal timing
-- Signal-to-noise ratio formula, calibration constants and accuracy
-- Glossary
+- [[file:docs/reference/snr.org][Signal-to-noise ratio formula, calibration constants, and accuracy]]

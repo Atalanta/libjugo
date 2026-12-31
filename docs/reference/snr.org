@@ -1,0 +1,93 @@
+#+title: Signal-to-noise ratio formula, calibration constants, and accuracy
+
+=jugo_decode_wav= returns the estimated signal-to-noise ratio (SNR) of each decoded signal in =jugo_decode_t.snr_db=. The unit is decibels (dB). The reference bandwidth is 2500 Hz. The estimate is experimental.
+
+* Formula
+
+The [[file:../../src/snr.c][estimator]] calculates the mean power in the expected tone bins (\(P\)) and the lower quartile of nearby noise measurements (\(Q\)). Both are linear power measurements. With \(B\) in hertz, libjugo calculates the result as follows:
+
+\[
+N = Q \times 10^{2.094/10}
+\]
+
+\[
+R = \max\left(\frac{P}{N} - 1,\; 0.001\right)
+\]
+
+\[
+\mathrm{SNR}_{\mathrm{dB}} = 10\log_{10}\left(\frac{RB}{2500}\right) + 1.75
+\]
+
+\(N\) is the estimated mean noise power in one bin. \(R\) is the ratio of signal power to noise power in that bin. \(B\) is the equivalent noise bandwidth of the Hann window.
+
+The [[file:../../src/decode.c][decoder]] samples twice per symbol in time and twice per tone spacing in frequency. For a symbol period of \(T\) seconds, \(B = \frac{1.5}{2T}\). The two modes use these values:
+
+| Mode | Symbol period \(T\) | Tone spacing | Noise bandwidth \(B\) |
+|------+---------------------+--------------+-----------------------|
+| FT8  |             0.160 s |      6.25 Hz |             4.6875 Hz |
+| FT4  |             0.048 s |     20.83 Hz |             15.625 Hz |
+
+The lower limit of 0.001 on \(R\) sets a minimum finite result of −55.52 dB for FT8 and −50.29 dB for FT4. The decoder applies this limit only after it recovers a message.
+
+* Waterfall measurements
+
+For both measurements, libjugo uses the time and frequency offsets that ft8_lib selected for the decoded signal. For a waterfall byte \(m\), libjugo calculates the level in decibels as \(d = 0.5m - 120\). It converts each reading to linear power as \(10^{d/10}\) before calculating means or medians.
+
+** Power in the tone bins
+
+libjugo re-encodes the decoded payload and reads the power at the expected tone for each symbol. It includes synchronization symbols and skips any position outside the waterfall.
+
+\(P\) is the arithmetic mean of these readings, including the noise in each bin. FT8 contributes up to 79 readings. FT4 contributes up to 103 because libjugo excludes the first and last ramp symbols.
+
+** Noise power
+
+Bin offsets count tone spacings from the lowest tone, at offset zero. The estimator uses both ranges for each mode, including the endpoints. It skips bins outside the waterfall:
+
+| Mode | Lower offsets | Upper offsets | Maximum bin count |
+|------+---------------+---------------+-------------------|
+| FT8  | −24 to −3     | +11 to +31    |                43 |
+| FT4  | −12 to −3     | +7 to +15     |                19 |
+
+For each bin, libjugo takes the median power over all time blocks in the recording. For an even number of blocks, it averages the two middle values.
+
+libjugo sorts the resulting \(n\) medians in ascending order. It takes \(Q\) from index \(\left\lfloor\frac{n-1}{4}\right\rfloor\), counting from zero. With 43 bins, it takes the 11th value.
+
+The estimator returns =NaN= if it finds no usable tone readings or noise bins, or if the waterfall contains more than 156 time blocks.
+
+* Calibration
+
+The [[https://github.com/Atalanta/jugo-spike/tree/45c711b4fa208c023fce504212a2d7c2b3e96058/experiments/snr][original FT8 investigation]] used synthetic signals and recordings of noise alone. libjugo applies both corrections to FT8 and FT4:
+
+| Correction | Value    | Application                                        |
+|------------+----------+----------------------------------------------------|
+| Noise      | 2.094 dB | Increase the lower quartile to estimate mean noise power |
+| Signal     | 1.75 dB  | Add the estimated signal loss to the result in dB  |
+
+In the [[https://github.com/Atalanta/jugo-spike/blob/45c711b4fa208c023fce504212a2d7c2b3e96058/experiments/snr/results/report.txt][saved experiment results]], the lower quartile averaged 2.096 dB below the mean noise power across 17,760 measurements. The standard deviation was 0.168 dB.
+
+For 1,000 FT8 signals at random frequencies and SNRs of −14 dB or higher, the mean signal loss was 1.75 dB. The standard deviation was 0.35 dB.
+
+* Accuracy and limitations
+
+The original investigation measured FT8 error as estimated SNR minus known SNR. For signals centered on frequency bins in white Gaussian noise, the mean error varied with the input level:
+
+| Input SNR | Signals decoded | Mean error | Standard deviation |
+|-----------+-----------------+------------+--------------------|
+|    −20 dB |             21% |   +0.67 dB |            0.36 dB |
+|    −19 dB |             52% |   +0.40 dB |            0.34 dB |
+|    −18 dB |             95% |   +0.33 dB |            0.38 dB |
+|    −14 dB |            100% |   +0.22 dB |            0.30 dB |
+
+Each row covers 80 transmissions. Only successful decodes count toward the mean error and standard deviation.
+
+The [[file:../../tests/decode.c][FT4 tests]] use three WSJT-X simulator recordings. On x86-64 Linux, libjugo returned these estimates, rounded to two decimal places:
+
+| Nominal SNR | Estimated SNR |
+|-------------+---------------|
+|      −14 dB |     −13.33 dB |
+|       −8 dB |      −6.43 dB |
+|        0 dB |      +0.60 dB |
+
+These three recordings do not establish an accuracy range for FT4.
+
+The original FT8 experiments also used synthetic signals in nine recordings of real band noise. For nominal levels from −12 to +8 dB, we compared the estimates with WSJT-X 3.0.2. The mean difference per recording (Jugo minus WSJT-X) ranged from −2.49 to +18.70 dB. The true SNR in those recordings remains unknown.
