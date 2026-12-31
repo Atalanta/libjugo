@@ -1,0 +1,77 @@
+#+title: Build and install libjugo
+
+Choose one of the two methods below. Both give you the public header
+=include/jugo.h= and the shared library =lib/libjugo.so=.
+
+* With Nix
+
+With flakes enabled, run this from the directory where you want the
+=result= symlink to appear:
+
+#+begin_src sh
+nix build github:Atalanta/libjugo
+prefix="$PWD/result"
+#+end_src
+
+Nix fetches the sources, builds libjugo, runs the tests and installs the
+library in the Nix store. The =result= symlink points to that installation.
+If you already have a checkout and want to build it, run =nix build= from
+its root instead.
+
+* With Make
+
+You'll need Git, GNU Make and a C11 compiler such as GCC or Clang.
+Clone the two repositories side by side and check out the revision of
+=ft8_lib= that libjugo uses:
+
+#+begin_src sh
+git clone https://github.com/Atalanta/libjugo.git
+git clone https://github.com/kgoba/ft8_lib.git
+git -C ft8_lib checkout 9fec6ca39886edbf96f4f5e71edc76da5074e871
+cd libjugo
+#+end_src
+
+Build the library, run the tests and install it under your home directory:
+
+#+begin_src sh
+prefix="$HOME/.local"
+make
+make test
+make install PREFIX="$prefix"
+#+end_src
+
+If you keep =ft8_lib= elsewhere, run =export FT8_LIB=/path/to/ft8_lib=
+before the first =make=. You only need its source tree. The build links
+the required parts of =ft8_lib= into libjugo.
+
+* Check the installation
+
+In the same shell, compile a small C program against the installed
+header and library. If you used Nix and don't have a C compiler on
+your path, run =nix shell nixpkgs#gcc= before setting =prefix=.
+
+#+begin_src sh
+cc -I"$prefix/include" -x c - -L"$prefix/lib" -Wl,-rpath,"$prefix/lib" -ljugo -o check-jugo <<'EOF'
+#include <jugo.h>
+#include <stdio.h>
+
+int main(void)
+{
+    uint8_t payload[JUGO_PAYLOAD_SIZE];
+    if (jugo_pack("CQ 2E0IHM IO90", payload) != JUGO_OK)
+        return 1;
+
+    for (size_t i = 0; i < sizeof payload; ++i)
+        printf("%02x", (unsigned)payload[i]);
+    putchar('\n');
+    return 0;
+}
+EOF
+./check-jugo
+#+end_src
+
+You should see the ten bytes of the packed message in hexadecimal:
+
+#+begin_example
+00000020e7009d0f8488
+#+end_example

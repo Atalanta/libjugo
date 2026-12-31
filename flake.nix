@@ -7,10 +7,9 @@
 
   outputs = { self, nixpkgs, ft8_lib }:
     let
-      systems = [ "x86_64-linux" "aarch64-linux" "aarch64-darwin" ];
-      forAllSystems = f: nixpkgs.lib.genAttrs systems (system: f nixpkgs.legacyPackages.${system});
+      pkgs = nixpkgs.legacyPackages.x86_64-linux;
     in {
-      packages = forAllSystems (pkgs: {
+      packages.x86_64-linux = {
         default = pkgs.stdenv.mkDerivation {
           pname = "libjugo";
           version = "0.1.0";
@@ -26,12 +25,12 @@
             ./client
           '';
         };
-      });
+      };
 
-      devShells = forAllSystems (pkgs: {
+      devShells.x86_64-linux = {
         default = pkgs.mkShell {
           FT8_LIB = "${ft8_lib}";
         };
-      });
+      };
     };
 }

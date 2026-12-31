@@ -6,7 +6,8 @@ and decodes recordings, estimating the frequency, time offset and
 signal-to-noise ratio of each decoded signal. It gives applications
 written in C, Ruby and other languages a small interface to
 [[https://github.com/kgoba/ft8_lib][ft8_lib]] without requiring them to know its internal data structures or
-manage the signal processing themselves.
+manage the signal processing themselves. For now, we build and test
+libjugo only on x86-64 Linux.
 
 * Tutorials
 
@@ -14,7 +15,7 @@ manage the signal processing themselves.
 
 * How-to guides
 
-- Build and install libjugo
+- [[file:docs/how-to/build-and-install.org][Build and install libjugo]]
 - Use libjugo from Ruby
 - Set up a development environment and run the tests
 - Verify a generated recording with WSJT-X
