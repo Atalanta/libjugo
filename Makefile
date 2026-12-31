@@ -20,11 +20,12 @@ build/%.o: src/%.c include/jugo.h | build
 build/libjugo.so: build/message.o $(UPSTREAM)
 	$(CC) $(LDFLAGS) -shared -Wl,-z,defs -o $@ $^ -lm
 
-build/test_message: tests/message.c include/jugo.h build/libjugo.so
+build/test_%: tests/%.c include/jugo.h build/libjugo.so
 	$(COMPILE) $(WARN) -UNDEBUG -Iinclude $< $(LDFLAGS) -Lbuild -ljugo -o $@
 
-test: build/test_message
+test: build/test_message build/test_decode
 	LD_LIBRARY_PATH=build ./build/test_message
+	LD_LIBRARY_PATH=build ./build/test_decode $(FT8_LIB)/test/wav/191111_110130.wav
 
 clean:
 	rm -rf build
