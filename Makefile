@@ -2,7 +2,8 @@ FT8_LIB ?= ../ft8_lib
 CFLAGS ?= -O2 -g
 WARN = -Wall -Wextra -Wpedantic -Werror
 COMPILE = $(CC) $(CPPFLAGS) $(CFLAGS) -std=c11 -fPIC
-UPSTREAM = build/ft8/message.o build/ft8/text.o
+UPSTREAM = $(addprefix build/ft8/,message.o text.o decode.o ldpc.o crc.o constants.o) \
+           build/common/monitor.o build/fft/kiss_fft.o build/fft/kiss_fftr.o
 
 .PHONY: all test clean
 all: build/libjugo.so
@@ -10,14 +11,15 @@ all: build/libjugo.so
 build:
 	mkdir -p $@
 
-build/ft8/%.o: $(FT8_LIB)/ft8/%.c
+build/%.o: $(FT8_LIB)/%.c
 	@mkdir -p $(@D)
-	$(COMPILE) -D_DEFAULT_SOURCE -DHAVE_STPCPY -I$(FT8_LIB) -fvisibility=hidden -c $< -o $@
+	$(COMPILE) -D_DEFAULT_SOURCE -DHAVE_STPCPY '-DLOG_PRINTF(...)=((void)0)' \
+	    -I$(FT8_LIB) -fvisibility=hidden -c $< -o $@
 
 build/%.o: src/%.c include/jugo.h | build
 	$(COMPILE) $(WARN) -Iinclude -I$(FT8_LIB) -c $< -o $@
 
-build/libjugo.so: build/message.o $(UPSTREAM)
+build/libjugo.so: build/message.o build/decode.o $(UPSTREAM)
 	$(CC) $(LDFLAGS) -shared -Wl,-z,defs -o $@ $^ -lm
 
 build/test_%: tests/%.c include/jugo.h build/libjugo.so
