@@ -1,0 +1,51 @@
+#+title: How libjugo estimates signal-to-noise ratio
+
+During a typical FT4 or FT8 QSO, each station sends the other a
+signal report. To compose that part of the exchange, an application
+needs an estimate of the signal-to-noise ratio (SNR) of the other
+station's transmission as received at the local station.
+
+Where does that estimate come from? [[https://github.com/kgoba/ft8_lib][ft8_lib]] scores potential signals
+by how clearly their synchronisation patterns stand out. The score
+helps the decoder decide which signals to try to decode, but it
+levels off as signals get stronger. It can't tell us how much
+stronger one of those signals is than another.
+
+* Measuring a decoded signal
+
+libjugo estimates SNR after a successful decode. At that point we
+know the message, when the transmission started and its frequency.
+By passing the message back through the ft8_lib encoder we also
+know which tone the station sent in each symbol interval.
+
+During decoding, ft8_lib has already built a waterfall: a record
+of how the power at different frequencies varied over time.
+libjugo follows the sequence of tones through the waterfall and
+averages the power at those frequencies and times. That measurement
+includes both the signal and the noise received along with it.
+
+* Estimating the noise
+
+On a busy band, much of the power at nearby frequencies may come
+from other stations. Counting it all as noise would make the
+signal report depend heavily on who else was on the air.
+
+libjugo takes the median power over time at each of a range of
+nearby frequencies, leaving a gap around the signal itself. It
+then takes the lower quartile of those medians. The median limits
+the influence of brief bursts of interference. The lower quartile
+favours the quieter frequencies when other stations are present.
+
+* Expressing the result as a signal report
+
+libjugo subtracts the estimated noise contribution from the power
+measured along the sequence of tones. It then compares the remaining
+signal power with the noise power expected in a 2500 Hz bandwidth,
+the convention used for FT4 and FT8 reports. It returns the ratio
+in decibels alongside each decoded message.
+
+The [[file:../../src/snr.c][estimator]] includes measured corrections for the bias introduced
+by choosing quieter frequencies and for signal power missed when
+measuring individual tones. It remains experimental. In particular,
+the noise close to a signal may be unrepresentative of the wider
+passband in a real recording.
