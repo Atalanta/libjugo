@@ -1,0 +1,71 @@
+#+title: Binary interface and memory layout
+
+On x86-64 Linux, =libjugo.so= uses the System V AMD64 application binary interface (ABI). The [[file:../../include/jugo.h][public header]] declares the C types and functions. The [[file:c-api.org][C API reference]] specifies buffer ownership, argument limits, and return values.
+
+* Exported functions
+
+All four functions return a signed 32-bit =int=. Bindings for other languages must pass the arguments in this order:
+
+| Symbol            | First     | Second    | Third          | Fourth     |
+|-------------------+-----------+-----------+----------------+------------|
+| =jugo_pack=       | =text=    | =payload= |                |            |
+| =jugo_unpack=     | =payload= | =text=    | =capacity=     |            |
+| =jugo_decode_wav= | =path=    | =mode=    | =results=      | =capacity= |
+| =jugo_encode_wav= | =payload= | =mode=    | =frequency_hz= | =path=     |
+
+The caller passes =text=, =path=, =payload=, and =results= by pointer. The caller passes =mode= as an =int= and =frequency_hz= as a single-precision =float=.
+
+The two functions that take =capacity= use different types and units:
+
+| Function          | C type   | Unit                        |
+|-------------------+----------+-----------------------------|
+| =jugo_unpack=     | =size_t= | Bytes in the text buffer    |
+| =jugo_decode_wav= | =int=    | Records in the result array |
+
+The shared library exports only the four functions. The constants in =jugo.h= are C enumeration constants.
+
+* Sizes and alignment
+
+The processor stores multibyte values in little-endian order. Sizes and alignments are in bytes:
+
+| C type          | Size | Alignment | Representation                    |
+|-----------------+------+-----------+-----------------------------------|
+| =char=          |    1 |         1 | One byte of a C string            |
+| =uint8_t=       |    1 |         1 | Unsigned integer                  |
+| =int=           |    4 |         4 | Signed integer                    |
+| =float=         |    4 |         4 | IEEE 754 binary32                 |
+| =size_t=        |    8 |         8 | Unsigned integer                  |
+| Pointer         |    8 |         8 | Memory address                    |
+| =jugo_decode_t= |   24 |         4 | One record in the result array    |
+
+* Strings and payloads
+
+The caller passes a pointer to the first byte of each string or payload. A zero byte terminates a message string or file path. A payload occupies exactly 10 bytes, including any zero bytes.
+
+For example, =jugo_pack= writes these bytes for =CQ 2E0IHM IO90=, in order of increasing address:
+
+#+begin_example
+00 00 00 20 e7 00 9d 0f 84 88
+#+end_example
+
+* Decode records
+
+=jugo_decode_wav= writes the 10 payload bytes directly into each =jugo_decode_t= record. The compiler inserts two bytes of padding to align the first =float= on a 4-byte boundary:
+
+| Byte offset | Size in bytes | Field           | C type        |
+|-------------+---------------+-----------------+---------------|
+|           0 |            10 | =payload=       | =uint8_t[10]= |
+|          10 |             2 | Padding         |               |
+|          12 |             4 | =frequency_hz=  | =float=       |
+|          16 |             4 | =time_offset_s= | =float=       |
+|          20 |             4 | =snr_db=        | =float=       |
+
+The padding bytes have unspecified values. Ignore them when comparing records.
+
+* Result arrays
+
+The caller passes a pointer to the first record in a contiguous array. For a capacity of 50 records, the caller allocates 1200 bytes aligned on a 4-byte boundary.
+
+Record =i= starts at byte offset =24 * i=, counting from zero. The second record starts at offset 24. Its =frequency_hz= field starts at offset 36.
+
+The [[file:../../tests/decode.c][decoder tests]] check the record size and field offsets at compile time.
