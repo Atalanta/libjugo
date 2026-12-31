@@ -30,3 +30,9 @@ libjugo only on x86-64 Linux.
 - [[file:docs/reference/c-api.org][C API]]
 - [[file:docs/reference/binary-interface.org][Binary interface and memory layout]]
 - [[file:docs/reference/snr.org][Signal-to-noise ratio formula, calibration constants, and accuracy]]
+
+* Licence
+
+libjugo is distributed under the [[file:LICENSE][BSD 2-Clause licence]].
+
+The shared library includes [[file:LICENSE.ft8_lib][ft8_lib (MIT)]] and [[file:LICENSE.kissfft][KISS FFT (BSD 3-Clause)]]. See [[file:NOTICE][NOTICE]] for attribution.
