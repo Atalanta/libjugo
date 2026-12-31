@@ -25,5 +25,7 @@ typedef struct {
 int jugo_pack(const char *text, uint8_t payload[JUGO_PAYLOAD_SIZE]);
 int jugo_unpack(const uint8_t payload[JUGO_PAYLOAD_SIZE], char *text, size_t capacity);
 int jugo_decode_wav(const char *path, int mode, jugo_decode_t *results, int capacity);
+int jugo_encode_wav(const uint8_t payload[JUGO_PAYLOAD_SIZE], int mode,
+                    float frequency_hz, const char *path);
 
 #endif

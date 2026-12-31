@@ -27,9 +27,10 @@ build/libjugo.so: build/message.o build/decode.o build/snr.o $(UPSTREAM)
 build/test_%: tests/%.c include/jugo.h build/libjugo.so
 	$(COMPILE) $(WARN) -UNDEBUG -Iinclude $< $(LDFLAGS) -Lbuild -ljugo -o $@
 
-test: build/test_message build/test_decode
+test: build/test_message build/test_decode build/test_encode
 	LD_LIBRARY_PATH=build ./build/test_message
 	LD_LIBRARY_PATH=build ./build/test_decode $(FT8_LIB)/test/wav/191111_110130.wav
+	LD_LIBRARY_PATH=build ./build/test_encode
 
 clean:
 	rm -rf build
