@@ -1,0 +1,44 @@
+{
+  "nodes": {
+    "ft8_lib": {
+      "flake": false,
+      "locked": {
+        "lastModified": 1756011325,
+        "narHash": "sha256-Inc6efmsVgnePK/6Ly9MRM41FcTTzyyPR7qrmHayN1U=",
+        "owner": "kgoba",
+        "repo": "ft8_lib",
+        "rev": "9fec6ca39886edbf96f4f5e71edc76da5074e871",
+        "type": "github"
+      },
+      "original": {
+        "owner": "kgoba",
+        "repo": "ft8_lib",
+        "type": "github"
+      }
+    },
+    "nixpkgs": {
+      "locked": {
+        "lastModified": 1798465808,
+        "narHash": "sha256-5MIUMnEVzI7fB5zVYtp7fVQCyDzDlwexov826oEZs/E=",
+        "owner": "NixOS",
+        "repo": "nixpkgs",
+        "rev": "c4761e97a7a1219b83355ea42658cecc5f6d9b40",
+        "type": "github"
+      },
+      "original": {
+        "owner": "NixOS",
+        "ref": "nixos-unstable",
+        "repo": "nixpkgs",
+        "type": "github"
+      }
+    },
+    "root": {
+      "inputs": {
+        "ft8_lib": "ft8_lib",
+        "nixpkgs": "nixpkgs"
+      }
+    }
+  },
+  "root": "root",
+  "version": 7
+}
