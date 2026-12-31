@@ -1,0 +1,81 @@
+#+title: Why libjugo exists and how it differs from ft8_lib
+
+* An old ThinkPad and a SignaLink
+
+I was tidying up and found my [[https://www.tigertronics.com/slusbmain.htm][SignaLink]].
+
+I'd never much liked using [[https://wsjtx.github.io/wsjtx/index.html][WSJT-X]]. I didn't get on with the interface,
+and the whole experience felt a bit too hands-off for my liking. The
+underlying idea of FT8, though, I found rather interesting.
+
+I have an old ThinkPad T42 running [[https://www.netbsd.org/ports/i386/][32-bit NetBSD]]. I wondered if I
+could get it to do some FT8.
+
+I came across [[https://github.com/kgoba/ft8_lib][ft8_lib]], which was easy to build on the ThinkPad.
+I plugged the headphone output of a radio into the SignaLink and,
+sure enough, I could decode FT8. With the addition of a cable to my
+FT-818 I could encode and transmit a CQ as well.
+
+Naturally, I now wanted to have some actual QSOs.
+
+* From Perl to Ruby
+
+Suppose I call CQ and somebody replies. What do I send next? What
+if, having sent them a signal report, I hear them calling me again?
+There's a little state machine in an FT8 QSO, and my first instinct
+was to model it in an ML-flavoured language.
+
+Before committing myself to a model I wanted to poke about a bit.
+So I wrote some horrible Perl which shelled out to the encoder and
+decoder that come with ft8_lib. I parsed the decoder's output with
+some increasingly revolting regular expressions.
+
+Eventually I decided I needed a proper parser. I was considering
+whether to write one myself or use a parsing expression grammar
+when it occurred to me that I had the =.a= file.
+
+Why write a parser when I could get at the C struct directly?
+
+I wanted to be able to sit at a prompt, decode a recording, inspect
+the results and try things out. [[file:../how-to/use-from-ruby.org][Ruby and Fiddle]] suited me very well
+for that. Building ft8_lib as a shared library gave me access to the
+C functions. The next question was which of them I wanted to call
+from Ruby.
+
+* Why a separate library?
+
+As Kārlis Goba puts it in the [[https://github.com/kgoba/ft8_lib/blob/9fec6ca39886edbf96f4f5e71edc76da5074e871/README.md][ft8_lib README]]:
+
+#+begin_quote
+The code is not yet really a library, rather a collection of routines
+and example code.
+#+end_quote
+
+Take transmitting a CQ. Given the packed message, the FT8 encoder in
+ft8_lib tells me which tones to send and in what order. What I wanted
+in Ruby was a WAV file I could play through the SignaLink. The code
+to turn those tones into a waveform was there, in the =gen_ft8=
+example program. I adapted it for use in [[file:../../src/encode.c][a function I could call from Ruby]].
+
+On receive, I wanted to give the [[file:../../src/decode.c][decoder]] a recording and get back
+the messages it had heard, together with their audio frequencies
+and time offsets. I left the business of analysing the audio,
+finding candidate signals and trying to decode them in C, where
+I could use the ft8_lib routines directly.
+
+I also needed a signal report to send to the station that had
+answered my CQ. The score ft8_lib uses to find promising signals
+couldn't tell me what report to send. So I added an estimate of
+the [[file:../../src/snr.c][signal-to-noise ratio in a 2500 Hz bandwidth]].
+
+All this code lived in the =ext/= directory of my [[https://github.com/Atalanta/jugo-spike/tree/main/ext][Ruby spike]].
+By then it handled both FT8 and FT4. Looking through it, I realised
+there was very little about it that had anything to do with Ruby.
+If I went back to my original idea of modelling a QSO in ML, I'd
+want much the same functions. It occurred to me that other people
+might too.
+
+That's the code I took out of the spike to make libjugo. It uses
+ft8_lib to do the signal processing and exposes [[file:../../include/jugo.h][four functions]] for
+packing and unpacking messages and encoding and decoding WAV files.
+What to do when somebody answers my CQ is still up to me.

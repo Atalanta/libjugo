@@ -22,7 +22,7 @@ libjugo only on x86-64 Linux.
 
 * Explanation
 
-- Why libjugo exists and how it differs from ft8_lib
+- [[file:docs/explanation/why-libjugo.org][Why libjugo exists and how it differs from ft8_lib]]
 - How FT4 and FT8 work
 - How libjugo estimates signal-to-noise ratio
 - How we calibrated the signal-to-noise ratio estimator
