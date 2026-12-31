@@ -1,0 +1,58 @@
+#+title: How to verify a generated recording with WSJT-X
+
+Use =jt9=, the command-line decoder supplied with WSJT-X, to check
+that another decoder recovers the message and audio frequency you
+gave libjugo. You can check the WAV file without transmitting.
+
+* Prepare a copy of the recording
+
+Run =jt9= in a temporary directory so its output files stay separate
+from your recordings. Give the copy a WSJT-X filename of the form
+=YYMMDD_HHMMSS.wav=. A short name such as =tx.wav= can cause a
+=Substring out of bounds= error in WSJT-X 3.0.2.
+
+From the directory containing your recording, substitute its name for
+=tx.wav= below:
+
+#+begin_src sh
+work=$(mktemp -d)
+cp tx.wav "$work/261231_120000.wav"
+cd "$work"
+#+end_src
+
+* Decode in the mode you used to generate the file
+
+If you use Nix, run =nix shell nixpkgs#wsjtx= to put =jt9= on your
+path. Otherwise use the copy supplied with your WSJT-X installation.
+
+For FT8, run:
+
+#+begin_src sh
+jt9 --ft8 261231_120000.wav
+#+end_src
+
+For FT4, run:
+
+#+begin_src sh
+jt9 --ft4 261231_120000.wav
+#+end_src
+
+* Check the decoded message and frequency
+
+Look for your message at the end of a line and the audio frequency
+in hertz immediately before the mode marker (=~= for FT8, =+= for
+FT4). For example, for =CQ 2E0IHM IO90= at 1500 Hz, WSJT-X 3.0.2
+printed these lines in separate runs:
+
+#+begin_example
+120000  45  0.0 1500 ~  CQ 2E0IHM IO90
+120000  43  0.0 1500 +  CQ 2E0IHM IO90
+#+end_example
+
+If you see =EOF on input file=, check the lines that follow. A
+14-second FT8 file from libjugo can produce this warning and still
+decode successfully.
+
+If you see only =<DecodeFinished>= and no message, check the mode
+and file you selected. The command can exit successfully even when
+it decodes nothing.
