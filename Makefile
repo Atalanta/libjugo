@@ -2,7 +2,7 @@ FT8_LIB ?= ../ft8_lib
 CFLAGS ?= -O2 -g
 WARN = -Wall -Wextra -Wpedantic -Werror
 COMPILE = $(CC) $(CPPFLAGS) $(CFLAGS) -std=c11 -fPIC
-UPSTREAM = $(addprefix build/ft8/,message.o text.o decode.o ldpc.o crc.o constants.o) \
+UPSTREAM = $(addprefix build/ft8/,message.o text.o decode.o encode.o ldpc.o crc.o constants.o) \
            build/common/monitor.o build/fft/kiss_fft.o build/fft/kiss_fftr.o
 
 .PHONY: all test clean
@@ -19,7 +19,9 @@ build/%.o: $(FT8_LIB)/%.c
 build/%.o: src/%.c include/jugo.h | build
 	$(COMPILE) $(WARN) -Iinclude -I$(FT8_LIB) -c $< -o $@
 
-build/libjugo.so: build/message.o build/decode.o $(UPSTREAM)
+build/decode.o build/snr.o: src/snr.h
+
+build/libjugo.so: build/message.o build/decode.o build/snr.o $(UPSTREAM)
 	$(CC) $(LDFLAGS) -shared -Wl,-z,defs -o $@ $^ -lm
 
 build/test_%: tests/%.c include/jugo.h build/libjugo.so

@@ -1,7 +1,6 @@
 #include "jugo.h"
 
-#include <common/monitor.h>
-#include <math.h>
+#include "snr.h"
 #include <stdio.h>
 #include <string.h>
 
@@ -81,7 +80,7 @@ static int decode(const monitor_t *monitor, jugo_decode_t *results, int capacity
         float block = candidate->time_offset + (float)candidate->time_sub / wf->time_osr;
         result->frequency_hz = (monitor->min_bin + bin) / monitor->symbol_period;
         result->time_offset_s = block * monitor->symbol_period;
-        result->snr_db = NAN;
+        result->snr_db = estimate_snr(monitor, candidate, message.payload);
     }
     return count;
 }
