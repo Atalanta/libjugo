@@ -23,7 +23,7 @@ typedef struct {
 
 enum { JUGO_STANDARD = 1 };
 enum { JUGO_CQ = 1, JUGO_CALL };
-enum { JUGO_GRID = 1 };
+enum { JUGO_GRID = 1, JUGO_REPORT };
 
 typedef struct {
     uint8_t kind;
@@ -32,7 +32,11 @@ typedef struct {
 
 typedef struct {
     uint8_t kind;
-    char grid[5];
+    uint8_t acknowledged;
+    union {
+        char grid[5];
+        int16_t report;
+    };
 } jugo_content_t;
 
 typedef struct {
