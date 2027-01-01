@@ -29,8 +29,9 @@ build/libjugo.so: build/message.o build/decode.o build/snr.o build/encode.o $(UP
 build/test_%: tests/%.c include/jugo.h build/libjugo.so
 	$(COMPILE) $(WARN) -UNDEBUG -Iinclude $< $(LDFLAGS) -Lbuild -Wl,-rpath,$(CURDIR)/build -ljugo -lm -o $@
 
-test: build/test_message build/test_decode build/test_encode build/test_noise
+test: build/test_message build/test_structured build/test_decode build/test_encode build/test_noise
 	./build/test_message
+	./build/test_structured
 	./build/test_decode $(FT8_LIB)/test/wav/191111_110130.wav
 	./build/test_encode
 	./build/test_noise
