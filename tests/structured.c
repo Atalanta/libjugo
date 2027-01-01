@@ -70,6 +70,12 @@ static void read_cq_qualifiers(void)
     assert(frequency.number == 7);
 }
 
+static void read_special_addressees(void)
+{
+    assert(standard("DE CT3MD IM12").to.kind == JUGO_DE);
+    assert(standard("QRZ CT3MD IM12").to.kind == JUGO_QRZ);
+}
+
 int main(void)
 {
     identify_caller_and_locator();
@@ -77,4 +83,5 @@ int main(void)
     distinguish_rr73_from_a_locator();
     read_acknowledged_grid();
     read_cq_qualifiers();
+    read_special_addressees();
 }
