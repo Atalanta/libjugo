@@ -88,6 +88,26 @@ static void read_nonstandard_cq(void)
     assert(message.structured.content.kind == JUGO_EMPTY);
 }
 
+static void preserve_unresolved_calls(void)
+{
+    const uint8_t pair[] = {0x03, 0x89, 0xa3, 0x50, 0x14, 0xc8, 0x62, 0x1f, 0xa4, 0xc8};
+    jugo_message_t message;
+    assert(jugo_unpack_message(pair, &message) == JUGO_OK);
+    assert(message.structured.to.kind == JUGO_HASH);
+    assert(message.structured.to.hash.bits == 22);
+    assert(message.structured.to.hash.value == 1645901);
+    assert(message.structured.from.kind == JUGO_HASH);
+    assert(message.structured.from.hash.bits == 22);
+    assert(message.structured.from.hash.value == 660444);
+
+    const uint8_t flipped[] = {0xab, 0xc0, 0x01, 0x16, 0x8e, 0xf9, 0x3d, 0x6a, 0x9e, 0x20};
+    assert(jugo_unpack_message(flipped, &message) == JUGO_OK);
+    assert(strcmp(message.structured.to.callsign, "GM7HGF/DE") == 0);
+    assert(message.structured.from.kind == JUGO_HASH);
+    assert(message.structured.from.hash.bits == 12);
+    assert(message.structured.from.hash.value == 0xabc);
+}
+
 int main(void)
 {
     identify_caller_and_locator();
@@ -97,4 +117,5 @@ int main(void)
     read_cq_qualifiers();
     read_special_addressees();
     read_nonstandard_cq();
+    preserve_unresolved_calls();
 }
