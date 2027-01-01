@@ -67,7 +67,10 @@ static bool content(jugo_content_t *out, ftx_field_t field, const char *value)
     } else if (field == FTX_FIELD_RST) {
         out->kind = JUGO_REPORT;
         out->acknowledged = value[0] == 'R';
-        out->report = (int16_t)strtol(value + out->acknowledged, NULL, 10);
+        const char *number = value + out->acknowledged;
+        char *end;
+        out->report = (int16_t)strtol(number, &end, 10);
+        return end != number && *end == '\0';
     } else if (field == FTX_FIELD_TOKEN && strcmp(value, "RRR") == 0)
         out->kind = JUGO_RRR;
     else if (field == FTX_FIELD_TOKEN && strcmp(value, "RR73") == 0)
