@@ -33,6 +33,78 @@ If libjugo cannot decode the payload, it returns =JUGO_MESSAGE_ERROR=. If the st
 
 For example, =CQ 2E0IHM IO90= takes 15 bytes, including the terminator. With a capacity of 14, =jugo_unpack= returns =JUGO_NO_SPACE=.
 
+* jugo_unpack_message
+
+#+begin_src c
+int jugo_unpack_message(const uint8_t payload[JUGO_PAYLOAD_SIZE],
+                        jugo_message_t *result);
+#+end_src
+
+=jugo_unpack_message= reads the same 10-byte payload as =jugo_unpack= and writes the message type and fields to =*result=. The caller supplies space for one =jugo_message_t=. The result contains all its data, so the caller can reuse the payload buffer immediately.
+
+| Return value         | Result                                                        |
+|----------------------+---------------------------------------------------------------|
+| =JUGO_OK=            | =result->kind= identifies the message variant.                |
+| =JUGO_INVALID=       | Either pointer is =NULL=.                                     |
+| =JUGO_MESSAGE_ERROR= | libjugo could not decode the fields of a supported format.    |
+
+On error, libjugo leaves =*result= unchanged. An unsupported format returns =JUGO_OK= with =result->kind= set to =JUGO_UNSUPPORTED=.
+
+** jugo_message_t
+
+The =kind= field identifies which member of the union to read. All strings in the result are null-terminated.
+
+| =kind=             | Member       | Contents                                              |
+|--------------------+--------------+-------------------------------------------------------|
+| =JUGO_STANDARD=    | =structured= | Standard message (type 1 or 2)                        |
+| =JUGO_NONSTANDARD= | =structured= | Nonstandard callsign message (type 4)                 |
+| =JUGO_FREE_TEXT=   | =text=       | Up to 13 characters (type 0.0)                        |
+| =JUGO_TELEMETRY=   | =telemetry=  | 71 bits in nine bytes (type 0.5)                      |
+| =JUGO_UNSUPPORTED= | =payload=    | All 10 original bytes                                 |
+
+The =i3= field holds the three-bit protocol type. When =i3= is zero, =n3= holds the three-bit subtype. Otherwise libjugo sets =n3= to zero. For example, an ARRL Field Day message of type 0.4 has =kind= set to =JUGO_UNSUPPORTED=, =i3= to 0 and =n3= to 4.
+
+libjugo stores the telemetry value most significant byte first. The high bit of =telemetry[0]= is zero.
+
+** jugo_structured_t
+
+| Member    | Type             | Meaning                                  |
+|-----------+------------------+------------------------------------------|
+| =to=      | =jugo_address_t= | Addressee or calling token               |
+| =from=    | =jugo_address_t= | Sender's callsign or unresolved hash     |
+| =content= | =jugo_content_t= | Optional third field                     |
+
+** jugo_address_t
+
+Both =to= and =from= have a =kind= field. Only =JUGO_CALL= and =JUGO_HASH= occur in =from=.
+
+| =kind=            | Member                    | Meaning                                       |
+|-------------------+---------------------------+-----------------------------------------------|
+| =JUGO_CALL=       | =callsign=                | Callsign, including any prefix or suffix      |
+| =JUGO_HASH=       | =hash.bits=, =hash.value= | Width and unsigned value of a callsign hash   |
+| =JUGO_CQ=         | None                      | General CQ                                    |
+| =JUGO_CQ_LETTERS= | =letters=                 | Letter qualifier, e.g. =DX= in =CQ DX=        |
+| =JUGO_CQ_NUMBER=  | =number=                  | Numeric qualifier, e.g. 7 in =CQ 007=         |
+| =JUGO_DE=         | None                      | =DE=                                          |
+| =JUGO_QRZ=        | None                      | =QRZ=                                         |
+
+libjugo returns the transmitted hash without resolving it to a callsign. The width is 22 bits for a standard message and 12 bits for a nonstandard callsign message.
+
+** jugo_content_t
+
+| =kind=        | Member   | Meaning                                    |
+|---------------+----------+--------------------------------------------|
+| =JUGO_GRID=   | =grid=   | Four-character Maidenhead locator          |
+| =JUGO_REPORT= | =report= | Signed signal report in decibels           |
+| =JUGO_RRR=    | None     | =RRR=                                      |
+| =JUGO_RR73=   | None     | =RR73=                                     |
+| =JUGO_73=     | None     | =73=                                       |
+| =JUGO_EMPTY=  | None     | No content after the two address fields    |
+
+For a locator or report, =acknowledged= is 1 if the sender included the =R= prefix and 0 otherwise. For example, libjugo decodes =R-08= as a =JUGO_REPORT= with =report= set to −8 and =acknowledged= set to 1. For all other content kinds, =acknowledged= is zero.
+
+The protocol distinguishes the locator =RR73= from the sign-off =RR73=. The former has =kind= set to =JUGO_GRID= and =grid= set to ="RR73"=. The latter has =kind= set to =JUGO_RR73=.
+
 * WAV files
 
 Both WAV functions use 12 kHz mono audio with 16-bit pulse-code modulation (PCM). The caller supplies =path= as a null-terminated string. Both functions return =JUGO_INVALID= for any =mode= other than these two values:
@@ -72,7 +144,7 @@ For each message, the decoder records the payload and three measurements:
 
 | Field           | Meaning                                                                  |
 |-----------------+--------------------------------------------------------------------------|
-| =payload=       | Packed message for =jugo_unpack=                                          |
+| =payload=       | Packed message for =jugo_unpack= or =jugo_unpack_message=                |
 | =frequency_hz=  | Estimated frequency of the lowest audio tone in hertz                    |
 | =time_offset_s= | Time offset in seconds from the start of the recording                   |
 | =snr_db=        | Estimated [[file:../explanation/how-libjugo-estimates-snr.org][signal-to-noise ratio]] in decibels for a 2500 Hz bandwidth       |
@@ -103,7 +175,7 @@ libjugo defines two buffer sizes in bytes:
 | =JUGO_PAYLOAD_SIZE= |    10 |
 | =JUGO_TEXT_SIZE=    |    35 |
 
-All four functions return an =int=. libjugo defines these status codes:
+All functions return an =int=. libjugo defines these status codes:
 
 | Value | Constant             | Meaning                                    |
 |-------+----------------------+--------------------------------------------|
