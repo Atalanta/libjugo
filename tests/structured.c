@@ -60,10 +60,21 @@ static void read_acknowledged_grid(void)
     assert(strcmp(message.structured.content.grid, "RR73") == 0);
 }
 
+static void read_cq_qualifiers(void)
+{
+    jugo_address_t dx = standard("CQ DX CT3MD IM12").to;
+    assert(dx.kind == JUGO_CQ_LETTERS);
+    assert(strcmp(dx.letters, "DX") == 0);
+    jugo_address_t frequency = standard("CQ 007 K3RW FN20").to;
+    assert(frequency.kind == JUGO_CQ_NUMBER);
+    assert(frequency.number == 7);
+}
+
 int main(void)
 {
     identify_caller_and_locator();
     read_acknowledged_report();
     distinguish_rr73_from_a_locator();
     read_acknowledged_grid();
+    read_cq_qualifiers();
 }
