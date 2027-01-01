@@ -107,6 +107,10 @@ int jugo_unpack_message(const uint8_t payload[JUGO_PAYLOAD_SIZE], jugo_message_t
         if (!structured(&message, &decoded))
             return JUGO_MESSAGE_ERROR;
         break;
+    case FTX_MESSAGE_TYPE_FREE_TEXT:
+        decoded.kind = JUGO_FREE_TEXT;
+        ftx_message_decode_free(&message, decoded.text);
+        break;
     default:
         return JUGO_MESSAGE_ERROR;
     }
