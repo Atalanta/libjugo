@@ -118,6 +118,16 @@ static void distinguish_free_text_from_a_call(void)
     assert(standard("CQ 2E0IHM").to.kind == JUGO_CQ);
 }
 
+static void recover_telemetry_bytes(void)
+{
+    const uint8_t payload[] = {0xe2, 0x46, 0x8a, 0xcf, 0x13, 0x57, 0x9b, 0xde, 0x03, 0x40};
+    const uint8_t expected[] = {0x71, 0x23, 0x45, 0x67, 0x89, 0xab, 0xcd, 0xef, 0x01};
+    jugo_message_t message;
+    assert(jugo_unpack_message(payload, &message) == JUGO_OK);
+    assert(message.kind == JUGO_TELEMETRY);
+    assert(memcmp(message.telemetry, expected, sizeof expected) == 0);
+}
+
 int main(void)
 {
     identify_caller_and_locator();
@@ -129,4 +139,5 @@ int main(void)
     read_nonstandard_cq();
     preserve_unresolved_calls();
     distinguish_free_text_from_a_call();
+    recover_telemetry_bytes();
 }
