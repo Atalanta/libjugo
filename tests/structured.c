@@ -108,6 +108,16 @@ static void preserve_unresolved_calls(void)
     assert(message.structured.from.hash.value == 0xabc);
 }
 
+static void distinguish_free_text_from_a_call(void)
+{
+    const uint8_t text[] = {0x00, 0x00, 0x00, 0xf0, 0x49, 0x9c, 0xc7, 0xc7, 0x5e, 0x00};
+    jugo_message_t message;
+    assert(jugo_unpack_message(text, &message) == JUGO_OK);
+    assert(message.kind == JUGO_FREE_TEXT);
+    assert(strcmp(message.text, "CQ 2E0IHM") == 0);
+    assert(standard("CQ 2E0IHM").to.kind == JUGO_CQ);
+}
+
 int main(void)
 {
     identify_caller_and_locator();
@@ -118,4 +128,5 @@ int main(void)
     read_special_addressees();
     read_nonstandard_cq();
     preserve_unresolved_calls();
+    distinguish_free_text_from_a_call();
 }
