@@ -18,9 +18,10 @@ static bool address(jugo_address_t *out, ftx_field_t field, const char *value)
 
 static bool content(jugo_content_t *out, ftx_field_t field, const char *value)
 {
-    if (field == FTX_FIELD_GRID && strlen(value) == 4) {
+    if (field == FTX_FIELD_GRID) {
         out->kind = JUGO_GRID;
-        strcpy(out->grid, value);
+        out->acknowledged = strncmp(value, "R ", 2) == 0;
+        memcpy(out->grid, value + 2 * out->acknowledged, sizeof out->grid);
     } else if (field == FTX_FIELD_RST) {
         out->kind = JUGO_REPORT;
         out->acknowledged = value[0] == 'R';
