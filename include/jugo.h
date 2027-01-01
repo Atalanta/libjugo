@@ -21,8 +21,34 @@ typedef struct {
     float snr_db;
 } jugo_decode_t;
 
+enum { JUGO_STANDARD = 1 };
+enum { JUGO_CQ = 1, JUGO_CALL };
+enum { JUGO_GRID = 1 };
+
+typedef struct {
+    uint8_t kind;
+    char callsign[14];
+} jugo_address_t;
+
+typedef struct {
+    uint8_t kind;
+    char grid[5];
+} jugo_content_t;
+
+typedef struct {
+    jugo_address_t to;
+    jugo_address_t from;
+    jugo_content_t content;
+} jugo_structured_t;
+
+typedef struct {
+    uint8_t kind;
+    jugo_structured_t structured;
+} jugo_message_t;
+
 int jugo_pack(const char *text, uint8_t payload[JUGO_PAYLOAD_SIZE]);
 int jugo_unpack(const uint8_t payload[JUGO_PAYLOAD_SIZE], char *text, size_t capacity);
+int jugo_unpack_message(const uint8_t payload[JUGO_PAYLOAD_SIZE], jugo_message_t *result);
 int jugo_decode_wav(const char *path, int mode, jugo_decode_t *results, int capacity);
 int jugo_encode_wav(const uint8_t payload[JUGO_PAYLOAD_SIZE], int mode,
                     float frequency_hz, const char *path);
