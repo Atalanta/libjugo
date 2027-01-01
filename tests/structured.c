@@ -138,6 +138,14 @@ static void retain_unsupported_payloads(void)
     assert(memcmp(message.payload, field_day, sizeof field_day) == 0);
 }
 
+static void reject_a_cq_without_a_caller(void)
+{
+    const uint8_t empty_call[JUGO_PAYLOAD_SIZE] = {[9] = 0x60};
+    jugo_message_t message = {.kind = JUGO_TELEMETRY};
+    assert(jugo_unpack_message(empty_call, &message) == JUGO_MESSAGE_ERROR);
+    assert(message.kind == JUGO_TELEMETRY);
+}
+
 int main(void)
 {
     identify_caller_and_locator();
@@ -151,4 +159,5 @@ int main(void)
     distinguish_free_text_from_a_call();
     recover_telemetry_bytes();
     retain_unsupported_payloads();
+    reject_a_cq_without_a_caller();
 }
