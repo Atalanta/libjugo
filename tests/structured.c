@@ -76,6 +76,18 @@ static void read_special_addressees(void)
     assert(standard("QRZ CT3MD IM12").to.kind == JUGO_QRZ);
 }
 
+static void read_nonstandard_cq(void)
+{
+    const uint8_t cq[] = {0x00, 0x00, 0x01, 0x16, 0x8e, 0xf9, 0x3d, 0x6a, 0x9c, 0x60};
+    jugo_message_t message;
+    assert(jugo_unpack_message(cq, &message) == JUGO_OK);
+    assert(message.kind == JUGO_NONSTANDARD);
+    assert(message.structured.to.kind == JUGO_CQ);
+    assert(message.structured.from.kind == JUGO_CALL);
+    assert(strcmp(message.structured.from.callsign, "GM7HGF/DE") == 0);
+    assert(message.structured.content.kind == JUGO_EMPTY);
+}
+
 int main(void)
 {
     identify_caller_and_locator();
@@ -84,4 +96,5 @@ int main(void)
     read_acknowledged_grid();
     read_cq_qualifiers();
     read_special_addressees();
+    read_nonstandard_cq();
 }
