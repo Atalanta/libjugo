@@ -16,7 +16,29 @@ static void identify_caller_and_locator(void)
     assert(strcmp(message.structured.content.grid, "IO90") == 0);
 }
 
+static jugo_structured_t standard(const char *text)
+{
+    uint8_t payload[JUGO_PAYLOAD_SIZE];
+    jugo_message_t message;
+    assert(jugo_pack(text, payload) == JUGO_OK);
+    assert(jugo_unpack_message(payload, &message) == JUGO_OK);
+    assert(message.kind == JUGO_STANDARD);
+    return message.structured;
+}
+
+static void read_acknowledged_report(void)
+{
+    jugo_structured_t reply = standard("CT3MD 2E0IHM R-08");
+    assert(reply.to.kind == JUGO_CALL);
+    assert(strcmp(reply.to.callsign, "CT3MD") == 0);
+    assert(strcmp(reply.from.callsign, "2E0IHM") == 0);
+    assert(reply.content.kind == JUGO_REPORT);
+    assert(reply.content.report == -8);
+    assert(reply.content.acknowledged);
+}
+
 int main(void)
 {
     identify_caller_and_locator();
+    read_acknowledged_report();
 }
