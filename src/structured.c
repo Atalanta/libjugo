@@ -20,6 +20,10 @@ static bool address(jugo_address_t *out, ftx_field_t field, const char *value)
         }
     } else if (strcmp(value, "CQ") == 0)
         out->kind = JUGO_CQ;
+    else if (strcmp(value, "DE") == 0)
+        out->kind = JUGO_DE;
+    else if (strcmp(value, "QRZ") == 0)
+        out->kind = JUGO_QRZ;
     else
         return false;
     return true;
