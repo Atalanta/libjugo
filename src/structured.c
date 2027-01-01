@@ -9,6 +9,15 @@ static bool address(jugo_address_t *out, ftx_field_t field, const char *value)
     if (field == FTX_FIELD_CALL) {
         out->kind = JUGO_CALL;
         strcpy(out->callsign, value);
+    } else if (field == FTX_FIELD_TOKEN_WITH_ARG) {
+        const char *qualifier = value + 3;
+        if (*qualifier >= '0' && *qualifier <= '9') {
+            out->kind = JUGO_CQ_NUMBER;
+            out->number = (uint16_t)strtol(qualifier, NULL, 10);
+        } else {
+            out->kind = JUGO_CQ_LETTERS;
+            strcpy(out->letters, qualifier);
+        }
     } else if (strcmp(value, "CQ") == 0)
         out->kind = JUGO_CQ;
     else

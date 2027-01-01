@@ -22,12 +22,16 @@ typedef struct {
 } jugo_decode_t;
 
 enum { JUGO_STANDARD = 1 };
-enum { JUGO_CQ = 1, JUGO_CALL };
+enum { JUGO_CQ = 1, JUGO_CALL, JUGO_CQ_LETTERS, JUGO_CQ_NUMBER };
 enum { JUGO_GRID = 1, JUGO_REPORT, JUGO_RRR, JUGO_RR73, JUGO_73 };
 
 typedef struct {
     uint8_t kind;
-    char callsign[14];
+    union {
+        char callsign[14];
+        char letters[5];
+        uint16_t number;
+    };
 } jugo_address_t;
 
 typedef struct {
