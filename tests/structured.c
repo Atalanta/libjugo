@@ -146,6 +146,13 @@ static void reject_a_cq_without_a_caller(void)
     assert(message.kind == JUGO_TELEMETRY);
 }
 
+static void reject_a_nonnumeric_report(void)
+{
+    const uint8_t payload[] = {0x1c, 0xe0, 0x13, 0xa3, 0x1a, 0x9c, 0x00, 0x1f, 0xff, 0xc8};
+    jugo_message_t message;
+    assert(jugo_unpack_message(payload, &message) == JUGO_MESSAGE_ERROR);
+}
+
 int main(void)
 {
     identify_caller_and_locator();
@@ -160,4 +167,5 @@ int main(void)
     recover_telemetry_bytes();
     retain_unsupported_payloads();
     reject_a_cq_without_a_caller();
+    reject_a_nonnumeric_report();
 }
