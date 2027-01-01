@@ -31,7 +31,9 @@ static bool address(jugo_address_t *out, ftx_field_t field, const char *value)
 
 static bool content(jugo_content_t *out, ftx_field_t field, const char *value)
 {
-    if (field == FTX_FIELD_GRID) {
+    if (field == FTX_FIELD_NONE)
+        out->kind = JUGO_EMPTY;
+    else if (field == FTX_FIELD_GRID) {
         out->kind = JUGO_GRID;
         out->acknowledged = strncmp(value, "R ", 2) == 0;
         memcpy(out->grid, value + 2 * out->acknowledged, sizeof out->grid);
@@ -57,17 +59,25 @@ int jugo_unpack_message(const uint8_t payload[JUGO_PAYLOAD_SIZE], jugo_message_t
 
     ftx_message_t message = {0};
     memcpy(message.payload, payload, JUGO_PAYLOAD_SIZE);
-    if (ftx_message_get_type(&message) != FTX_MESSAGE_TYPE_STANDARD)
-        return JUGO_MESSAGE_ERROR;
-
+    jugo_message_t decoded = {0};
     char to[14], from[14], extra[7];
     ftx_field_t fields[FTX_MAX_MESSAGE_FIELDS];
-    if (ftx_message_decode_std(&message, NULL, to, from, extra, fields) != FTX_MESSAGE_RC_OK)
+    ftx_message_rc_t rc;
+    switch (ftx_message_get_type(&message)) {
+    case FTX_MESSAGE_TYPE_STANDARD:
+        decoded.kind = JUGO_STANDARD;
+        rc = ftx_message_decode_std(&message, NULL, to, from, extra, fields);
+        break;
+    case FTX_MESSAGE_TYPE_NONSTD_CALL:
+        decoded.kind = JUGO_NONSTANDARD;
+        rc = ftx_message_decode_nonstd(&message, NULL, to, from, extra, fields);
+        break;
+    default:
         return JUGO_MESSAGE_ERROR;
+    }
 
-    jugo_message_t decoded = {.kind = JUGO_STANDARD};
     jugo_structured_t *body = &decoded.structured;
-    if (fields[1] != FTX_FIELD_CALL ||
+    if (rc != FTX_MESSAGE_RC_OK || fields[1] != FTX_FIELD_CALL ||
         !address(&body->to, fields[0], to) ||
         !address(&body->from, fields[1], from) ||
         !content(&body->content, fields[2], extra))
