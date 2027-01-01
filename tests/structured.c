@@ -153,6 +153,31 @@ static void reject_a_nonnumeric_report(void)
     assert(jugo_unpack_message(payload, &message) == JUGO_MESSAGE_ERROR);
 }
 
+static void read_an_unacknowledged_report(void)
+{
+    jugo_content_t report = standard("2E0IHM CT3MD +05").content;
+    assert(report.kind == JUGO_REPORT);
+    assert(report.report == 5);
+    assert(!report.acknowledged);
+}
+
+static void retain_the_portable_message_type(void)
+{
+    const uint8_t portable[] = {0x00, 0x00, 0x00, 0x20, 0xe7, 0x00, 0x9d, 0x4f, 0x84, 0x90};
+    jugo_message_t message;
+    assert(jugo_unpack_message(portable, &message) == JUGO_OK);
+    assert(message.kind == JUGO_STANDARD && message.i3 == 2);
+    assert(strcmp(message.structured.from.callsign, "2E0IHM/P") == 0);
+}
+
+static void reject_missing_arguments(void)
+{
+    const uint8_t payload[JUGO_PAYLOAD_SIZE] = {0};
+    jugo_message_t message;
+    assert(jugo_unpack_message(NULL, &message) == JUGO_INVALID);
+    assert(jugo_unpack_message(payload, NULL) == JUGO_INVALID);
+}
+
 int main(void)
 {
     identify_caller_and_locator();
@@ -168,4 +193,7 @@ int main(void)
     retain_unsupported_payloads();
     reject_a_cq_without_a_caller();
     reject_a_nonnumeric_report();
+    read_an_unacknowledged_report();
+    retain_the_portable_message_type();
+    reject_missing_arguments();
 }
