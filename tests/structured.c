@@ -37,8 +37,22 @@ static void read_acknowledged_report(void)
     assert(reply.content.acknowledged);
 }
 
+static void distinguish_rr73_from_a_locator(void)
+{
+    const uint8_t grid[] = {0x1c, 0xe0, 0x13, 0xa3, 0x1a, 0x9c, 0x00, 0x1f, 0x9d, 0x48};
+    jugo_message_t message;
+    assert(jugo_unpack_message(grid, &message) == JUGO_OK);
+    assert(message.structured.content.kind == JUGO_GRID);
+    assert(strcmp(message.structured.content.grid, "RR73") == 0);
+    assert(!message.structured.content.acknowledged);
+    assert(standard("2E0IHM CT3MD RR73").content.kind == JUGO_RR73);
+    assert(standard("2E0IHM CT3MD RRR").content.kind == JUGO_RRR);
+    assert(standard("2E0IHM CT3MD 73").content.kind == JUGO_73);
+}
+
 int main(void)
 {
     identify_caller_and_locator();
     read_acknowledged_report();
+    distinguish_rr73_from_a_locator();
 }
