@@ -21,7 +21,7 @@ typedef struct {
     float snr_db;
 } jugo_decode_t;
 
-enum { JUGO_STANDARD = 1, JUGO_NONSTANDARD, JUGO_FREE_TEXT };
+enum { JUGO_STANDARD = 1, JUGO_NONSTANDARD, JUGO_FREE_TEXT, JUGO_TELEMETRY };
 enum { JUGO_CQ = 1, JUGO_CALL, JUGO_CQ_LETTERS, JUGO_CQ_NUMBER, JUGO_DE, JUGO_QRZ, JUGO_HASH };
 enum { JUGO_EMPTY, JUGO_GRID, JUGO_REPORT, JUGO_RRR, JUGO_RR73, JUGO_73 };
 
@@ -58,6 +58,7 @@ typedef struct {
     union {
         jugo_structured_t structured;
         char text[14];
+        uint8_t telemetry[9];
     };
 } jugo_message_t;
 

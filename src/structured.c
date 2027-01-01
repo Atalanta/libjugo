@@ -111,6 +111,10 @@ int jugo_unpack_message(const uint8_t payload[JUGO_PAYLOAD_SIZE], jugo_message_t
         decoded.kind = JUGO_FREE_TEXT;
         ftx_message_decode_free(&message, decoded.text);
         break;
+    case FTX_MESSAGE_TYPE_TELEMETRY:
+        decoded.kind = JUGO_TELEMETRY;
+        ftx_message_decode_telemetry(&message, decoded.telemetry);
+        break;
     default:
         return JUGO_MESSAGE_ERROR;
     }
