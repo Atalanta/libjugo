@@ -4,6 +4,32 @@
 #include <stdlib.h>
 #include <string.h>
 
+static bool address(jugo_address_t *out, ftx_field_t field, const char *value)
+{
+    if (field == FTX_FIELD_CALL) {
+        out->kind = JUGO_CALL;
+        strcpy(out->callsign, value);
+    } else if (strcmp(value, "CQ") == 0)
+        out->kind = JUGO_CQ;
+    else
+        return false;
+    return true;
+}
+
+static bool content(jugo_content_t *out, ftx_field_t field, const char *value)
+{
+    if (field == FTX_FIELD_GRID && strlen(value) == 4) {
+        out->kind = JUGO_GRID;
+        strcpy(out->grid, value);
+    } else if (field == FTX_FIELD_RST) {
+        out->kind = JUGO_REPORT;
+        out->acknowledged = value[0] == 'R';
+        out->report = (int16_t)strtol(value + out->acknowledged, NULL, 10);
+    } else
+        return false;
+    return true;
+}
+
 int jugo_unpack_message(const uint8_t payload[JUGO_PAYLOAD_SIZE], jugo_message_t *result)
 {
     if (!payload || !result)
@@ -18,30 +44,15 @@ int jugo_unpack_message(const uint8_t payload[JUGO_PAYLOAD_SIZE], jugo_message_t
     ftx_field_t fields[FTX_MAX_MESSAGE_FIELDS];
     if (ftx_message_decode_std(&message, NULL, to, from, extra, fields) != FTX_MESSAGE_RC_OK)
         return JUGO_MESSAGE_ERROR;
-    if (fields[1] != FTX_FIELD_CALL)
-        return JUGO_MESSAGE_ERROR;
 
     jugo_message_t decoded = {.kind = JUGO_STANDARD};
-    if (fields[0] == FTX_FIELD_CALL) {
-        decoded.structured.to.kind = JUGO_CALL;
-        strcpy(decoded.structured.to.callsign, to);
-    } else if (strcmp(to, "CQ") == 0)
-        decoded.structured.to.kind = JUGO_CQ;
-    else
+    jugo_structured_t *body = &decoded.structured;
+    if (fields[1] != FTX_FIELD_CALL ||
+        !address(&body->to, fields[0], to) ||
+        !address(&body->from, fields[1], from) ||
+        !content(&body->content, fields[2], extra))
         return JUGO_MESSAGE_ERROR;
 
-    decoded.structured.from.kind = JUGO_CALL;
-    strcpy(decoded.structured.from.callsign, from);
-    jugo_content_t *content = &decoded.structured.content;
-    if (fields[2] == FTX_FIELD_GRID && strlen(extra) == 4) {
-        content->kind = JUGO_GRID;
-        strcpy(content->grid, extra);
-    } else if (fields[2] == FTX_FIELD_RST) {
-        content->kind = JUGO_REPORT;
-        content->acknowledged = extra[0] == 'R';
-        content->report = (int16_t)strtol(extra + content->acknowledged, NULL, 10);
-    } else
-        return JUGO_MESSAGE_ERROR;
     *result = decoded;
     return JUGO_OK;
 }
