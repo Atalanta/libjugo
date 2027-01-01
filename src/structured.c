@@ -99,6 +99,9 @@ int jugo_unpack_message(const uint8_t payload[JUGO_PAYLOAD_SIZE], jugo_message_t
     ftx_message_t message = {0};
     memcpy(message.payload, payload, JUGO_PAYLOAD_SIZE);
     jugo_message_t decoded = {0};
+    decoded.i3 = ftx_message_get_i3(&message);
+    if (decoded.i3 == 0)
+        decoded.n3 = ftx_message_get_n3(&message);
     ftx_message_type_t type = ftx_message_get_type(&message);
     switch (type) {
     case FTX_MESSAGE_TYPE_STANDARD:
@@ -116,7 +119,9 @@ int jugo_unpack_message(const uint8_t payload[JUGO_PAYLOAD_SIZE], jugo_message_t
         ftx_message_decode_telemetry(&message, decoded.telemetry);
         break;
     default:
-        return JUGO_MESSAGE_ERROR;
+        decoded.kind = JUGO_UNSUPPORTED;
+        memcpy(decoded.payload, payload, JUGO_PAYLOAD_SIZE);
+        break;
     }
 
     *result = decoded;
