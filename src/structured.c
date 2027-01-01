@@ -32,6 +32,8 @@ static bool address(jugo_address_t *out, ftx_field_t field, const char *value,
     if (field == FTX_FIELD_CALL && strcmp(value, "<...>") == 0) {
         unresolved_call(out, message, position);
     } else if (field == FTX_FIELD_CALL) {
+        if (!*value)
+            return false;
         out->kind = JUGO_CALL;
         strcpy(out->callsign, value);
     } else if (field == FTX_FIELD_TOKEN_WITH_ARG) {
