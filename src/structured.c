@@ -4,9 +4,28 @@
 #include <stdlib.h>
 #include <string.h>
 
-static bool address(jugo_address_t *out, ftx_field_t field, const char *value)
+static uint32_t bits(const uint8_t *payload, unsigned start, unsigned width)
 {
-    if (field == FTX_FIELD_CALL) {
+    uint32_t value = 0;
+    for (unsigned i = start; i < start + width; ++i)
+        value = (value << 1) | ((payload[i / 8] >> (7 - i % 8)) & 1u);
+    return value;
+}
+
+static bool address(jugo_address_t *out, ftx_field_t field, const char *value,
+                    const ftx_message_t *message, unsigned position)
+{
+    if (field == FTX_FIELD_CALL && strcmp(value, "<...>") == 0) {
+        enum { TOKEN_COUNT = 2063592 };
+        out->kind = JUGO_HASH;
+        if (ftx_message_get_type(message) == FTX_MESSAGE_TYPE_NONSTD_CALL) {
+            out->hash.bits = 12;
+            out->hash.value = bits(message->payload, 0, 12);
+        } else {
+            out->hash.bits = 22;
+            out->hash.value = bits(message->payload, position * 29, 28) - TOKEN_COUNT;
+        }
+    } else if (field == FTX_FIELD_CALL) {
         out->kind = JUGO_CALL;
         strcpy(out->callsign, value);
     } else if (field == FTX_FIELD_TOKEN_WITH_ARG) {
@@ -78,8 +97,8 @@ int jugo_unpack_message(const uint8_t payload[JUGO_PAYLOAD_SIZE], jugo_message_t
 
     jugo_structured_t *body = &decoded.structured;
     if (rc != FTX_MESSAGE_RC_OK || fields[1] != FTX_FIELD_CALL ||
-        !address(&body->to, fields[0], to) ||
-        !address(&body->from, fields[1], from) ||
+        !address(&body->to, fields[0], to, &message, 0) ||
+        !address(&body->from, fields[1], from, &message, 1) ||
         !content(&body->content, fields[2], extra))
         return JUGO_MESSAGE_ERROR;
 
