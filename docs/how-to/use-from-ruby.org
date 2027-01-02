@@ -83,6 +83,10 @@ raise "Cannot unpack payload (#{status})" unless status.zero?
 message = text.to_s
 #+end_src
 
+To read the callsigns, locator or report as separate fields instead of
+text, call [[file:../reference/c-api.org::*jugo_unpack_message][jugo_unpack_message]]. This guide does not yet declare a
+binding for it.
+
 * Write a message to a WAV file
 
 Supply the payload, mode, audio frequency in hertz and destination
